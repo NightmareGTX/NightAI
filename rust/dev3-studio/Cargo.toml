@@ -8,6 +8,7 @@ description = "Lightweight Windows desktop workbench for DEV 3.0"
 dev3-core = { path = "../dev3-core" }
 windows-sys = { version = "0.59", features = [
   "Win32_Foundation",
+  "Win32_Graphics_Gdi",
   "Win32_System_LibraryLoader",
   "Win32_UI_WindowsAndMessaging"
 ] }
