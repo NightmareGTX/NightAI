@@ -9,7 +9,8 @@ shared Rust foundation for future Windows and Android clients.
 - A reversible UTF-8 byte tokenizer (0–255; PAD=256, BOS=257, EOS=258).
 - A trainable statistical bigram language model that learns next-byte transition
   counts from a local text corpus.
-- A compact checkpoint format and a command-line trainer/generator.
+- A compact checkpoint format, command-line trainer, greedy generation, seeded frequency sampling, and checkpoint inspection.
+- Independent training sequences per non-empty corpus line, avoiding accidental transitions between adjacent documents.
 - Unit tests for Arabic/English tokenization and basic model learning.
 
 This is a real but very small statistical language model. It is **not** a
@@ -25,9 +26,11 @@ Install Rust, then from the repository root:
 cargo test --workspace
 cargo run -p dev3-core --release -- train dev3/data/corpus.txt dev3-model.dev3
 cargo run -p dev3-core --release -- generate dev3-model.dev3 "مرحبا" 120
+cargo run -p dev3-core --release -- sample dev3-model.dev3 "مرحبا" 120 42
+cargo run -p dev3-core --release -- inspect dev3-model.dev3
 ```
 
-Create `dev3/data/corpus.txt` yourself using text you wrote or data whose
+To verify the pipeline first, use the small original bilingual example at `rust/examples/sample-corpus.txt`. It is only a smoke-test corpus and will not produce useful conversational quality. For real experiments, create `dev3/data/corpus.txt` yourself using text you wrote or data whose
 license explicitly permits this use. Include Arabic and English examples.
 Do not add private conversations, personal information, or copyrighted books
 without permission. The repository intentionally does not ship a training
@@ -57,3 +60,5 @@ build compatibility.
 - No pretrained or large trained weights.
 - This tiny baseline is intended to verify the end-to-end train/save/load/
   generate workflow on modest hardware, not to imitate a frontier assistant.
+- Sampling is based on observed byte transition counts; it does not add
+  semantic understanding or long-range context.
