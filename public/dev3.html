@@ -27,7 +27,7 @@
 <div class="dev-orb">D</div><div class="eyebrow">NIGHTAI · ORIGINAL MODEL</div>
 <h1>مرحباً بك في <span>DEV 3.0</span></h1>
 <p>مساحة المحادثة الخاصة بمشروعنا لبناء نموذج لغوي يدعم العربية والإنجليزية. نطوّر النموذج وبنية التدريب خطوة بخطوة.</p>
-<div class="dev-status">واجهة المعاينة — النموذج غير متصل بعد</div>
+<div class="dev-status">جارٍ فحص اتصال النموذج…</div>
 <div class="dev-cards">
 <div class="dev-card"><b>✧ العربية والإنجليزية</b><span>دعم لغتين في خطة التطوير</span></div>
 <div class="dev-card"><b>⌘ نموذج من الصفر</b><span>Transformer بأوزان تبدأ عشوائياً</span></div>
@@ -38,15 +38,44 @@
 <div class="dev-messages" id="messages" aria-live="polite"></div>
 </section>
 <footer class="dev-composer-wrap"><form class="dev-composer" id="chatForm">
-<textarea id="prompt" rows="2" placeholder="اكتب رسالة لتجهيزها… (الإرسال غير متاح حتى تشغيل النموذج)" aria-label="رسالتك إلى DEV 3.0"></textarea>
-<div class="dev-compose-bottom"><small>DEV 3.0 لم يبدأ المحادثة الفعلية بعد</small><button class="dev-send" type="submit">إرسال ↑</button></div>
-</form><p class="dev-note">هذه واجهة حقيقية للمعاينة فقط. لن ننسب أي رد إلى DEV 3.0 قبل تشغيل أوزانه المدرّبة وربط خدمة الاستدلال.</p></footer>
+<textarea id="prompt" rows="2" placeholder="اكتب رسالتك إلى DEV 3.0…" aria-label="رسالتك إلى DEV 3.0"></textarea>
+<div class="dev-compose-bottom"><small>تُرسل الرسائل إلى خادم NightAI المتصل</small><button class="dev-send" type="submit">إرسال ↑</button></div>
+</form><p class="dev-note">تنبيه: الردود تأتي من مزود النموذج المضبوط على الخادم؛ أوزان DEV 3.0 الأصلية ما زالت قيد التدريب.</p></footer>
 </main>
 </div><div class="dev-toast" id="toast" role="status">تم تجهيز الواجهة؛ النموذج غير متصل حتى الآن.</div>
+<script src="./config.js"></script>
 <script>
-const side=document.getElementById('devSide'),form=document.getElementById('chatForm'),promptBox=document.getElementById('prompt'),messages=document.getElementById('messages'),welcome=document.getElementById('welcome'),toast=document.getElementById('toast');
+const side=document.getElementById('devSide'),form=document.getElementById('chatForm'),promptBox=document.getElementById('prompt'),messagesEl=document.getElementById('messages'),welcome=document.getElementById('welcome'),toast=document.getElementById('toast'),sendBtn=form.querySelector('button[type="submit"]'),status=document.querySelector('.dev-status'),note=document.querySelector('.dev-note'),small=form.querySelector('.dev-compose-bottom small');
+const API=(window.NIGHTAI_API_BASE_URL||'').replace(/\\/+$/,'');
+let history=[];
+function notify(text){toast.textContent=text;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),3000)}
+function bubble(role,text){const el=document.createElement('div');el.className='dev-message '+role;el.textContent=text;messagesEl.append(el);document.getElementById('chatArea').scrollTop=document.getElementById('chatArea').scrollHeight;return el;}
+function setBusy(v){sendBtn.disabled=v;sendBtn.textContent=v?'…':'إرسال ↑';}
+async function checkApi(){
+ if(!API){status.textContent='رابط الخادم غير مضبوط';return;}
+ try{const r=await fetch(API+'/api/status',{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();status.textContent=d.configured?'الخادم متصل — مزود النموذج مضبوط':'الخادم متصل — إعداد النموذج ناقص';}
+ catch(e){status.textContent='الخادم غير متاح من المتصفح حالياً';}
+}
 document.getElementById('menuBtn').addEventListener('click',()=>side.classList.toggle('open'));
-document.getElementById('newChat').addEventListener('click',()=>{messages.replaceChildren();welcome.hidden=false;promptBox.value='';side.classList.remove('open');promptBox.focus()});
-form.addEventListener('submit',e=>{e.preventDefault();const value=promptBox.value.trim();if(!value)return;welcome.hidden=true;const bubble=document.createElement('div');bubble.className='dev-message user';bubble.textContent=value;messages.append(bubble);promptBox.value='';const note=document.createElement('div');note.className='dev-message system';note.textContent='ظهرت رسالتك في معاينة الواجهة. لا يستطيع DEV 3.0 الرد الآن لأن النموذج لم يكتمل تدريبه ولم تُشغّل خدمة الاستدلال بعد.';messages.append(note);document.getElementById('chatArea').scrollTop=document.getElementById('chatArea').scrollHeight;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),2400)});
+document.getElementById('newChat').addEventListener('click',()=>{messagesEl.replaceChildren();history=[];welcome.hidden=false;promptBox.value='';side.classList.remove('open');promptBox.focus()});
+promptBox.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();form.requestSubmit();}});
+form.addEventListener('submit',async e=>{
+ e.preventDefault();const value=promptBox.value.trim();if(!value||sendBtn.disabled)return;
+ if(!API){notify('عنوان الخادم غير مضبوط.');return;}
+ welcome.hidden=true;history.push({role:'user',content:value});bubble('user',value);promptBox.value='';setBusy(true);
+ const loading=bubble('system','DEV 3.0 يتصل بالخادم…');
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),50000);
+ try{
+  const response=await fetch(API+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history.slice(-16)}),cache:'no-store',signal:controller.signal});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||'HTTP '+response.status);
+  if(typeof data.answer!=='string'||!data.answer.trim())throw new Error('وصل رد فارغ من الخادم.');
+  history.push({role:'assistant',content:data.answer});loading.textContent=data.answer;
+ }catch(err){
+  history.pop();loading.textContent=err.name==='AbortError'?'انتهت مهلة الرد. حاول مرة أخرى.':(err.message==='Failed to fetch'?'فشل الاتصال بالخادم. تحقق من إعداد CORS ونشر آخر تحديث للخادم.':err.message);
+  notify(loading.textContent);
+ }finally{clearTimeout(timer);setBusy(false);promptBox.focus();}
+});
+checkApi();
 </script>
 </body></html>
