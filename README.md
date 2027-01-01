@@ -1,39 +1,48 @@
 # NightAI
 
-A black-and-white, Arabic-first AI chat workspace with a responsive interface and a server-side model API connection.
+واجهة محادثة عربية أولاً، بتصميم داكن، يمكن نشرها على GitHub Pages. يعمل الاتصال بالنموذج عبر خادم Node.js منفصل حتى لا يظهر مفتاح API في المتصفح أو المستودع.
 
-## Included
-- Modern dark interface with subtle glow and motion
-- Arabic RTL layout with an English direction toggle
-- New chat, recent chat list, and focus mode
-- Responsive layout for desktop and phone screens
-- Server-side API proxy; secret API keys are never placed in frontend code
-- Configurable OpenAI-compatible `/chat/completions` endpoint
+## GitHub Pages (الواجهة)
 
-## Run locally
+1. افتح `public/config.js`.
+2. استبدل `https://YOUR-NIGHTAI-SERVICE.onrender.com` بعنوان خادم NightAI بعد نشره على Render.
+3. من إعدادات المستودع افتح **Settings → Pages** واختر **GitHub Actions** كمصدر النشر.
+4. ادفع التغييرات إلى فرع `main`، أو شغّل سير العمل يدوياً من تبويب Actions.
+
+سير العمل الموجود في `.github/workflows/pages.yml` ينشر مجلد `public` فقط.
+
+## خادم API (Render)
+
+- Build Command: `npm install`
+- Start Command: `npm start`
+
+أضف متغيرات البيئة في إعدادات خدمة Render، وليس في GitHub:
+
+```env
+AI_API_KEY=ضع_المفتاح_السري_في_إعدادات_الخادم_فقط
+AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
+AI_MODEL=gemini-helium
+FRONTEND_ORIGIN=https://nightmaregtx.github.io
+```
+
+إذا كان رابط GitHub Pages يتضمن مسار مشروع مثل `/NightAI/`، فإن قيمة `FRONTEND_ORIGIN` تظل الأصل فقط: `https://nightmaregtx.github.io`.
+
+لا تضع `AI_API_KEY` في `public/config.js` أو أي ملف عام أو commit. لا تشارك المفتاح في المحادثات.
+
+## Local development
+
 Requires Node.js 18 or newer.
 
 1. Run `npm install`.
-2. Copy `.env.example` to `.env`.
-3. Set `AI_API_KEY`, `AI_MODEL`, and optionally `AI_BASE_URL`.
+2. Copy `.env.example` to `.env` and fill the server-side values.
+3. Set `public/config.js` to `http://localhost:3000`.
 4. Run `npm start`.
 5. Open `http://localhost:3000`.
 
-## Environment
-```env
-AI_API_KEY=your_secret_key
-AI_BASE_URL=https://api.openai.com/v1
-AI_MODEL=your_model_name
-PORT=3000
-```
-
-Never commit `.env` or place API keys in `public/app.js`.
-
-## Deploy
-Use a Node web service with build command `npm install` and start command `npm start`. Add the three AI variables as server environment variables.
-
 ## Important
-NightAI is an independent project starter. It does not automatically run GPT-6 or Astra and does not inherit ChatGPT's models or capabilities. Its responses depend on the provider and model configured by the project owner. User accounts, cloud-saved history, file/image analysis, browsing, voice, and other advanced services are not implemented in this starter.
+
+GitHub Pages hosts only the static frontend. The chat will not answer until a separate API server is deployed and configured with a valid provider key. User accounts, cloud-saved history, file/image analysis, browsing, voice, and other advanced services are not implemented in this starter.
 
 ## License
+
 MIT
