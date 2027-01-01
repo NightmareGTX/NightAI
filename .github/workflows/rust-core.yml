@@ -1,0 +1,25 @@
+name: DEV 3.0 Rust Core
+
+on:
+  push:
+    paths:
+      - "Cargo.toml"
+      - "rust/**"
+      - ".github/workflows/rust-core.yml"
+  pull_request:
+    paths:
+      - "Cargo.toml"
+      - "rust/**"
+      - ".github/workflows/rust-core.yml"
+
+jobs:
+  test:
+    name: Test Rust core
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Run unit tests
+        run: cargo test --workspace
