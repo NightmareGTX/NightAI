@@ -1,0 +1,10 @@
+مرحبا بك في مشروع ديف ثلاثة.
+هذا نموذج تجريبي صغير يتعلم من النصوص.
+نحن نبني أدوات مفتوحة للتعلم والتجربة.
+اللغة العربية واللغة الإنجليزية مدعومتان في الترميز.
+DEV 3.0 is an experimental language model project.
+This tiny model learns byte transitions from text.
+Rust provides a shared foundation for future apps.
+A training corpus should contain permitted and useful examples.
+The model stores its learned transition counts in a checkpoint.
+This sample is only for testing the training pipeline.
