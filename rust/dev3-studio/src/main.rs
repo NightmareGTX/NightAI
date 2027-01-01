@@ -56,15 +56,15 @@ mod app {
             WM_CREATE => {
                 control(hwnd, "STATIC", "DEV 3.0  /  DEV STUDIO", 0, 22, 18, 560, 28, 0);
                 control(hwnd, "STATIC", "Corpus file (UTF-8 text):", 0, 22, 58, 230, 20, 0);
-                CORPUS = control(hwnd, "EDIT", "rust\\examples\\sample-corpus.txt", WS_BORDER | ES_AUTOHSCROLL, 22, 80, 540, 26, ID_CORPUS);
+                CORPUS = control(hwnd, "EDIT", "rust\\examples\\sample-corpus.txt", WS_BORDER | ES_AUTOHSCROLL as u32, 22, 80, 540, 26, ID_CORPUS);
                 control(hwnd, "STATIC", "Model checkpoint:", 0, 22, 118, 230, 20, 0);
-                MODEL = control(hwnd, "EDIT", "dev3-model.dev3", WS_BORDER | ES_AUTOHSCROLL, 22, 140, 540, 26, ID_MODEL);
+                MODEL = control(hwnd, "EDIT", "dev3-model.dev3", WS_BORDER | ES_AUTOHSCROLL as u32, 22, 140, 540, 26, ID_MODEL);
                 control(hwnd, "STATIC", "Prompt:", 0, 22, 178, 230, 20, 0);
-                PROMPT = control(hwnd, "EDIT", "مرحبا", WS_BORDER | ES_AUTOHSCROLL, 22, 200, 540, 26, ID_PROMPT);
-                control(hwnd, "BUTTON", "Train model", WS_TABSTOP | BS_PUSHBUTTON, 22, 246, 130, 34, ID_TRAIN);
-                control(hwnd, "BUTTON", "Generate", WS_TABSTOP | BS_PUSHBUTTON, 164, 246, 130, 34, ID_GENERATE);
-                control(hwnd, "BUTTON", "Inspect model", WS_TABSTOP | BS_PUSHBUTTON, 306, 246, 130, 34, ID_INSPECT);
-                OUTPUT = control(hwnd, "EDIT", "Results will appear here.", WS_BORDER | ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY | WS_VSCROLL, 22, 296, 540, 150, 0);
+                PROMPT = control(hwnd, "EDIT", "مرحبا", WS_BORDER | ES_AUTOHSCROLL as u32, 22, 200, 540, 26, ID_PROMPT);
+                control(hwnd, "BUTTON", "Train model", WS_TABSTOP | BS_PUSHBUTTON as u32, 22, 246, 130, 34, ID_TRAIN);
+                control(hwnd, "BUTTON", "Generate", WS_TABSTOP | BS_PUSHBUTTON as u32, 164, 246, 130, 34, ID_GENERATE);
+                control(hwnd, "BUTTON", "Inspect model", WS_TABSTOP | BS_PUSHBUTTON as u32, 306, 246, 130, 34, ID_INSPECT);
+                OUTPUT = control(hwnd, "EDIT", "Results will appear here.", WS_BORDER | ES_MULTILINE as u32 | ES_AUTOVSCROLL as u32 | ES_READONLY as u32 | WS_VSCROLL, 22, 296, 540, 150, 0);
                 STATUS = control(hwnd, "STATIC", "Ready. This is an experimental tiny bigram model.", 0, 22, 460, 540, 24, 0);
                 0
             }
@@ -81,7 +81,7 @@ mod app {
                             let mut model = BigramModel::default();
                             model.train_text(&data);
                             model.save(Path::new(&model_path)).map_err(|e| format!("Could not save checkpoint: {e}"))?;
-                            Ok(format!("Training complete.\\r\\nCorpus bytes: {}\\r\\nObserved transitions: {}\\r\\nSaved: {}", data.len(), model.observed_transitions(), model_path))
+                            Ok(format!("Training complete.\r\nCorpus bytes: {}\r\nObserved transitions: {}\r\nSaved: {}", data.len(), model.observed_transitions(), model_path))
                         })();
                         match result {
                             Ok(message) => { write_text(OUTPUT, &message); write_text(STATUS, "Training completed."); }
@@ -92,7 +92,7 @@ mod app {
                         match BigramModel::load(Path::new(&model_path)) {
                             Ok(model) => {
                                 let generated = model.generate_sampled(&prompt, 160, 42);
-                                write_text(OUTPUT, &format!("Prompt: {prompt}\\r\\nContinuation: {generated}"));
+                                write_text(OUTPUT, &format!("Prompt: {prompt}\r\nContinuation: {generated}"));
                                 write_text(STATUS, "Generation finished (seed 42).");
                             }
                             Err(error) => { write_text(OUTPUT, &format!("Could not load checkpoint: {error}")); write_text(STATUS, "Generation failed."); }
@@ -102,7 +102,7 @@ mod app {
                         match BigramModel::load(Path::new(&model_path)) {
                             Ok(model) => {
                                 let size = fs::metadata(&model_path).map(|m| m.len()).unwrap_or(0);
-                                write_text(OUTPUT, &format!("Checkpoint: {model_path}\\r\\nSize: {size} bytes\\r\\nVocabulary: 259 byte/special tokens\\r\\nObserved transitions: {}\\r\\nModel type: statistical byte bigram", model.observed_transitions()));
+                                write_text(OUTPUT, &format!("Checkpoint: {model_path}\r\nSize: {size} bytes\r\nVocabulary: 259 byte/special tokens\r\nObserved transitions: {}\r\nModel type: statistical byte bigram", model.observed_transitions()));
                                 write_text(STATUS, "Checkpoint loaded and inspected.");
                             }
                             Err(error) => { write_text(OUTPUT, &format!("Could not load checkpoint: {error}")); write_text(STATUS, "Inspection failed."); }
