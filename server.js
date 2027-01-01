@@ -8,7 +8,7 @@ const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 app.use(express.json({ limit: "1mb" }));
 
-// Allow the GitHub Pages frontend only when its exact origin is configured.
+// Allow only the configured frontend origin.
 app.use((req, res, next) => {
   const origin = req.headers.origin;
   const allowedOrigin = process.env.FRONTEND_ORIGIN;
@@ -21,6 +21,12 @@ app.use((req, res, next) => {
   if (req.method === "OPTIONS") return res.sendStatus(origin && allowedOrigin && origin === allowedOrigin ? 204 : 403);
   next();
 });
+
+app.get("/", (_req, res) => {
+  res.json({ name: "NightAI API", status: "online", health: "/health", apiStatus: "/api/status" });
+});
+
+app.get("/health", (_req, res) => res.json({ ok: true }));
 
 app.get("/api/status", (_req, res) => {
   res.json({ configured: Boolean(process.env.AI_API_KEY && process.env.AI_MODEL) });
@@ -46,5 +52,5 @@ app.post("/api/chat", async (req, res) => {
   } catch { res.status(502).json({ error: "تعذر الاتصال بمزود الذكاء الاصطناعي. حاول لاحقاً." }); }
 });
 
-const port = Number(process.env.PORT || 3000);
-app.listen(port, () => console.log(`NightAI API running on port ${port}`));
+const port = Number(process.env.PORT || 5000);
+app.listen(port, "0.0.0.0", () => console.log(`NightAI API running on 0.0.0.0:${port}`));
