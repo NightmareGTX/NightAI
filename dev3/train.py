@@ -76,7 +76,7 @@ def main() -> None:
     args.out.mkdir(parents=True, exist_ok=True)
 
     def batch(source: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-        starts = torch.randint(0, source.numel() - args.seq_len - 1, (args.batch_size,))
+        starts = torch.randint(0, source.numel() - args.seq_len, (args.batch_size,))
         x = torch.stack([source[i:i + args.seq_len] for i in starts]).to(device)
         y = torch.stack([source[i + 1:i + args.seq_len + 1] for i in starts]).to(device)
         return x, y
