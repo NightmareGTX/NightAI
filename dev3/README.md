@@ -57,4 +57,27 @@ python -m pip install -r requirements.txt
 python -m unittest discover -s tests
 ```
 
+
+## First training experiment
+
+The trainer and sampler are now included:
+
+- `train.py`: trains the small baseline from random initialization and reports training/validation loss.
+- `generate.py`: samples text from a saved checkpoint.
+- `tests/test_model.py`: checks model output dimensions and sequence-length validation.
+- `data/README.md`: explains how to prepare a permitted local corpus.
+
+Run from the repository root in a supported 64-bit Python environment:
+
+```bash
+python -m pip install -r dev3/requirements.txt
+python -m unittest discover -s dev3/tests
+python -m dev3.train --data dev3/data/corpus.txt --steps 1000 --device auto
+python -m dev3.generate --checkpoint runs/dev3/dev3-baseline.pt --prompt "مرحبا" --tokens 80
+```
+
+Create `dev3/data/corpus.txt` yourself from text you have rights to use; it is intentionally not included. The corpus should contain enough high-quality Arabic and English text for meaningful experiments. A tiny corpus only checks that the code runs and will not produce a useful assistant. Training on CPU can be very slow. Do not run this on the 32-bit/4 GB target computer expecting large-model training.
+
+The training script currently uses a simple byte tokenizer and next-byte prediction. It does not implement instruction tuning, retrieval, tool use, alignment, distributed training, or frontier-scale optimization.
+
 No API keys belong in this directory or in Git.
