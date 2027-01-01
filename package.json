@@ -4,6 +4,9 @@
   "private": true,
   "description": "NightAI - a modern AI chat platform starter",
   "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js"
