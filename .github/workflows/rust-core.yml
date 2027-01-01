@@ -21,6 +21,12 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Run unit tests
         run: cargo test --workspace
+      - name: Smoke-test training and generation
+        shell: bash
+        run: |
+          cargo run --release -p dev3-core -- train rust/examples/sample-corpus.txt sample.dev3
+          cargo run --release -p dev3-core -- inspect sample.dev3
+          cargo run --release -p dev3-core -- sample sample.dev3 "DEV" 24 42
 
   windows:
     name: Windows ${{ matrix.arch }} build
