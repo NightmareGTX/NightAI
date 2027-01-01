@@ -46,6 +46,19 @@ Open the successful **DEV 3.0 Rust Core** workflow run and download the
 `dev3-windows-x86-32` or `dev3-windows-x86-64` artifact. These are CLI
 prototypes, not desktop GUI installers.
 
+## DEV Studio desktop app
+
+The `dev3-studio` crate is a lightweight native Win32 workbench. It provides
+fields for a UTF-8 corpus path, checkpoint path, and prompt, plus buttons to
+train, generate a sampled continuation, and inspect a saved checkpoint. It
+uses the same `dev3-core` code as the command-line tool.
+
+Download the `dev3-studio-windows-x86-32` artifact for 32-bit Windows 10 or
+`dev3-studio-windows-x86-64` for 64-bit Windows 10 from a successful Actions
+run. These are CI build artifacts, not permanent GitHub Releases. The app
+currently operates on local files; it does not synchronize edits or provide a
+live shared coding session.
+
 ## Android
 
 The Rust crate is platform-neutral and uses only the standard library, but an
