@@ -70,12 +70,15 @@ impl Default for BigramModel {
 impl BigramModel {
     pub fn train_text(&mut self, text: &str) {
         let tokenizer = ByteTokenizer;
-        let mut ids = tokenizer.encode(text, false);
-        ids.insert(0, BOS_ID);
-        ids.push(EOS_ID);
-        for pair in ids.windows(2) {
-            let index = pair[0] as usize * VOCAB_SIZE + pair[1] as usize;
-            self.counts[index] = self.counts[index].saturating_add(1);
+        // Treat each non-empty line as an independent sequence.
+        for line in text.lines().filter(|line| !line.trim().is_empty()) {
+            let mut ids = tokenizer.encode(line, false);
+            ids.insert(0, BOS_ID);
+            ids.push(EOS_ID);
+            for pair in ids.windows(2) {
+                let index = pair[0] as usize * VOCAB_SIZE + pair[1] as usize;
+                self.counts[index] = self.counts[index].saturating_add(1);
+            }
         }
     }
 
@@ -104,14 +107,45 @@ impl BigramModel {
         tokenizer.decode(&output, true).unwrap_or_default()
     }
 
+    /// Reproducible frequency-weighted sampling with a small deterministic PRNG.
+    pub fn generate_sampled(&self, prompt: &str, max_tokens: usize, seed: u64) -> String {
+        let tokenizer = ByteTokenizer;
+        let prompt_ids = tokenizer.encode(prompt, false);
+        let mut previous = prompt_ids.last().copied().unwrap_or(BOS_ID) as usize;
+        let mut state = if seed == 0 { 0x9E37_79B9_7F4A_7C15 } else { seed };
+        let mut output = Vec::with_capacity(max_tokens);
+        for _ in 0..max_tokens {
+            let row = &self.counts[previous * VOCAB_SIZE..(previous + 1) * VOCAB_SIZE];
+            let total: u64 = row.iter().map(|&n| u64::from(n)).sum();
+            if total == 0 { break; }
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            let mut ticket = state % total;
+            let mut selected = None;
+            for (id, &count) in row.iter().enumerate() {
+                if u64::from(count) > ticket { selected = Some(id); break; }
+                ticket -= u64::from(count);
+            }
+            let Some(next) = selected else { break; };
+            if next == EOS_ID as usize || next == PAD_ID as usize || next == BOS_ID as usize || next > 255 { break; }
+            output.push(next as u32);
+            previous = next;
+        }
+        tokenizer.decode(&output, true).unwrap_or_default()
+    }
+
     pub fn save(&self, path: &std::path::Path) -> std::io::Result<()> {
         use std::io::Write;
-        let mut file = std::fs::File::create(path)?;
+        let temporary = path.with_extension("dev3.tmp");
+        let mut file = std::fs::File::create(&temporary)?;
         file.write_all(b"DEV3BG01")?;
         for count in &self.counts {
             file.write_all(&count.to_le_bytes())?;
         }
-        file.flush()
+        file.flush()?;
+        file.sync_all()?;
+        std::fs::rename(temporary, path)
     }
 
     pub fn load(path: &std::path::Path) -> std::io::Result<Self> {
@@ -182,6 +216,20 @@ mod tests {
         model.train_text("hello!");
         assert!(model.observed_transitions() > 0);
         assert_eq!(model.generate("hell", 4), "o!");
+    }
+
+    #[test]
+    fn training_lines_are_independent() {
+        let mut model = BigramModel::default();
+        model.train_text("ab\\ncd");
+        assert_eq!(model.counts[(b'b' as usize) * VOCAB_SIZE + (b'c' as usize)], 0);
+    }
+
+    #[test]
+    fn sampled_generation_is_reproducible() {
+        let mut model = BigramModel::default();
+        model.train_text("hello!\\nhello?");
+        assert_eq!(model.generate_sampled("hell", 4, 1234), model.generate_sampled("hell", 4, 1234));
     }
 
     #[test]
