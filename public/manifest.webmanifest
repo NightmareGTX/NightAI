@@ -1,0 +1,23 @@
+{
+  "id": "./dev3.html",
+  "name": "DEV 3.0 — NightAI",
+  "short_name": "DEV 3.0",
+  "description": "NightAI research chat interface for Arabic and English.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./dev3.html?source=installed",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#080808",
+  "theme_color": "#080808",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
