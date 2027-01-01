@@ -1,8 +1,8 @@
 //! Shared, dependency-free Rust foundations for DEV 3.0.
 //!
-//! This crate currently provides the same reversible UTF-8 byte-tokenizer
-//! baseline as dev3/tokenizer.py. It is not a trained language model and
-//! does not perform neural-network inference.
+//! Shared UTF-8 tokenizer and a tiny trainable byte-level bigram language model.
+//! The bigram model is a genuine statistical baseline, not a Transformer or
+//! a frontier-grade conversational model.
 
 pub const PAD_ID: u32 = 256;
 pub const BOS_ID: u32 = 257;
@@ -53,6 +53,89 @@ impl ByteTokenizer {
     }
 }
 
+/// A compact next-byte bigram language model. It learns transition counts from
+/// a user-provided text corpus and can generate continuations. This is a
+/// deliberately small baseline, not a neural Transformer.
+#[derive(Clone)]
+pub struct BigramModel {
+    counts: Vec<u32>,
+}
+
+impl Default for BigramModel {
+    fn default() -> Self {
+        Self { counts: vec![0; VOCAB_SIZE * VOCAB_SIZE] }
+    }
+}
+
+impl BigramModel {
+    pub fn train_text(&mut self, text: &str) {
+        let tokenizer = ByteTokenizer;
+        let mut ids = tokenizer.encode(text, false);
+        ids.insert(0, BOS_ID);
+        ids.push(EOS_ID);
+        for pair in ids.windows(2) {
+            let index = pair[0] as usize * VOCAB_SIZE + pair[1] as usize;
+            self.counts[index] = self.counts[index].saturating_add(1);
+        }
+    }
+
+    pub fn observed_transitions(&self) -> u64 {
+        self.counts.iter().map(|&n| u64::from(n)).sum()
+    }
+
+    /// Greedy generation is deterministic and intended for baseline testing.
+    pub fn generate(&self, prompt: &str, max_tokens: usize) -> String {
+        let tokenizer = ByteTokenizer;
+        let prompt_ids = tokenizer.encode(prompt, false);
+        let mut previous = prompt_ids.last().copied().unwrap_or(BOS_ID) as usize;
+        let mut output = Vec::with_capacity(max_tokens);
+        for _ in 0..max_tokens {
+            let row = &self.counts[previous * VOCAB_SIZE..(previous + 1) * VOCAB_SIZE];
+            let Some((next, count)) = row.iter().enumerate().max_by_key(|(_, count)| *count) else {
+                break;
+            };
+            if *count == 0 || next == EOS_ID as usize || next == PAD_ID as usize || next == BOS_ID as usize {
+                break;
+            }
+            if next > 255 { break; }
+            output.push(next as u32);
+            previous = next;
+        }
+        tokenizer.decode(&output, true).unwrap_or_default()
+    }
+
+    pub fn save(&self, path: &std::path::Path) -> std::io::Result<()> {
+        use std::io::Write;
+        let mut file = std::fs::File::create(path)?;
+        file.write_all(b"DEV3BG01")?;
+        for count in &self.counts {
+            file.write_all(&count.to_le_bytes())?;
+        }
+        file.flush()
+    }
+
+    pub fn load(path: &std::path::Path) -> std::io::Result<Self> {
+        use std::io::Read;
+        let mut file = std::fs::File::open(path)?;
+        let mut magic = [0u8; 8];
+        file.read_exact(&mut magic)?;
+        if &magic != b"DEV3BG01" {
+            return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "not a DEV3 bigram checkpoint"));
+        }
+        let mut counts = vec![0u32; VOCAB_SIZE * VOCAB_SIZE];
+        for count in &mut counts {
+            let mut bytes = [0u8; 4];
+            file.read_exact(&mut bytes)?;
+            *count = u32::from_le_bytes(bytes);
+        }
+        let mut extra = [0u8; 1];
+        if file.read(&mut extra)? != 0 {
+            return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "checkpoint has trailing data"));
+        }
+        Ok(Self { counts })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -91,6 +174,14 @@ mod tests {
             tokenizer.decode(&[999], true),
             Err(TokenizerError::UnknownToken(999))
         );
+    }
+
+    #[test]
+    fn bigram_model_learns_and_generates_a_seen_continuation() {
+        let mut model = BigramModel::default();
+        model.train_text("hello!");
+        assert!(model.observed_transitions() > 0);
+        assert_eq!(model.generate("hell", 4), "o!");
     }
 
     #[test]
