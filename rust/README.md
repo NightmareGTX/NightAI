@@ -1,29 +1,59 @@
 # DEV 3.0 Rust foundation
 
-This workspace is the beginning of the shared Rust layer for Windows and Android.
-The first crate, `dev3-core`, implements the same reversible UTF-8 byte-tokenizer
-baseline as `dev3/tokenizer.py` (IDs 0–255 for bytes, 256 PAD, 257 BOS, 258 EOS).
+This workspace provides the first runnable DEV 3.0 language-model baseline and
+shared Rust foundation for future Windows and Android clients.
 
-## Verify
+## Current model: byte-level bigram baseline
 
-Install a Rust toolchain, then run from the repository root:
+`dev3-core` contains:
+- A reversible UTF-8 byte tokenizer (0–255; PAD=256, BOS=257, EOS=258).
+- A trainable statistical bigram language model that learns next-byte transition
+  counts from a local text corpus.
+- A compact checkpoint format and a command-line trainer/generator.
+- Unit tests for Arabic/English tokenization and basic model learning.
+
+This is a real but very small statistical language model. It is **not** a
+Transformer, not a high-quality chatbot, and not comparable to Claude Sonnet.
+Its output quality is limited by the simple one-byte context model. The Python
+Transformer research code remains separate and unchanged.
+
+## Train
+
+Install Rust, then from the repository root:
 
 ```bash
 cargo test --workspace
+cargo run -p dev3-core --release -- train dev3/data/corpus.txt dev3-model.dev3
+cargo run -p dev3-core --release -- generate dev3-model.dev3 "مرحبا" 120
 ```
 
-The crate uses only the Rust standard library and contains tests for Arabic and
-English round-tripping, raw UTF-8 encoding, special-token handling, and vocabulary
-compatibility.
+Create `dev3/data/corpus.txt` yourself using text you wrote or data whose
+license explicitly permits this use. Include Arabic and English examples.
+Do not add private conversations, personal information, or copyrighted books
+without permission. The repository intentionally does not ship a training
+corpus or trained checkpoint.
 
-## Scope and limitations
+## Windows 32-bit and 64-bit
 
-- This is shared project infrastructure, not a trained model.
-- No weights, neural-network inference engine, mobile app, or desktop GUI are
-  included yet.
-- The existing Python/PyTorch research implementation remains unchanged.
-- Next steps: define a stable model/checkpoint format, add a tested inference
-  backend with platform-compatible dependencies, then build thin Windows and
-  Android shells around the shared core.
-- Windows 10 32-bit compatibility must be checked against the selected Rust
-  toolchain and every native dependency before promising a build.
+GitHub Actions builds both:
+- `i686-pc-windows-msvc` (32-bit)
+- `x86_64-pc-windows-msvc` (64-bit)
+
+Open the successful **DEV 3.0 Rust Core** workflow run and download the
+`dev3-windows-x86-32` or `dev3-windows-x86-64` artifact. These are CLI
+prototypes, not desktop GUI installers.
+
+## Android
+
+The Rust crate is platform-neutral and uses only the standard library, but an
+Android APK is not produced yet. Android packaging needs an Android NDK,
+target configuration, and an app shell. Windows builds do not prove Android
+build compatibility.
+
+## Limitations
+
+- No neural Transformer inference in Rust yet.
+- No production desktop UI or Android app yet.
+- No pretrained or large trained weights.
+- This tiny baseline is intended to verify the end-to-end train/save/load/
+  generate workflow on modest hardware, not to imitate a frontier assistant.
