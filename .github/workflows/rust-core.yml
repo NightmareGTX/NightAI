@@ -17,9 +17,32 @@ jobs:
     name: Test Rust core
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-      - name: Install stable Rust
-        uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
       - name: Run unit tests
         run: cargo test --workspace
+
+  windows:
+    name: Windows ${{ matrix.arch }} build
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86-32
+            target: i686-pc-windows-msvc
+          - arch: x86-64
+            target: x86_64-pc-windows-msvc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Build release executable
+        run: cargo build --release -p dev3-core --target ${{ matrix.target }}
+      - name: Upload executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: dev3-windows-${{ matrix.arch }}
+          path: target/${{ matrix.target }}/release/dev3-core.exe
+          if-no-files-found: error
