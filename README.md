@@ -1,45 +1,83 @@
 # NightAI
 
-واجهة محادثة عربية أولاً، بتصميم داكن، يمكن نشرها على GitHub Pages. يعمل الاتصال بالنموذج عبر خادم Node.js منفصل حتى لا يظهر مفتاح API في المتصفح أو المستودع.
+واجهة محادثة عربية أولاً بتصميم داكن. تُنشر الواجهة على GitHub Pages، ويعمل الاتصال بمزود الذكاء الاصطناعي عبر خادم Node.js منفصل حتى لا يظهر مفتاح API في المتصفح أو المستودع.
 
-## GitHub Pages (الواجهة)
+## 1) نشر الواجهة على GitHub Pages
 
-1. افتح `public/config.js`.
-2. استبدل `https://YOUR-NIGHTAI-SERVICE.onrender.com` بعنوان خادم NightAI بعد نشره على Render.
-3. من إعدادات المستودع افتح **Settings → Pages** واختر **GitHub Actions** كمصدر النشر.
-4. ادفع التغييرات إلى فرع `main`، أو شغّل سير العمل يدوياً من تبويب Actions.
+1. من إعدادات المستودع افتح **Settings → Pages**.
+2. اختر **GitHub Actions** كمصدر النشر.
+3. سير العمل الموجود في `.github/workflows/pages.yml` ينشر مجلد `public` فقط.
 
-سير العمل الموجود في `.github/workflows/pages.yml` ينشر مجلد `public` فقط.
+رابط الواجهة المتوقع بعد نجاح النشر:
+`https://nightmaregtx.github.io/NightAI/`
 
-## خادم API (Render)
+## 2) تجهيز خادم API على Infrlo
 
-- Build Command: `npm install`
-- Start Command: `npm start`
+المشروع مُعدّ بإعدادات Infrlo التالية:
 
-أضف متغيرات البيئة في إعدادات خدمة Render، وليس في GitHub:
+- Repository: `https://github.com/NightmareGTX/NightAI`
+- Branch: `main`
+- Runtime: Node.js 20+
+- Build command: `npm install`
+- Run command: `npm start`
+- Port: `5000`
+- Host: `0.0.0.0`
+
+خطوات النشر:
+
+1. افتح لوحة Infrlo وسجّل الدخول بالطريقة التي تسمح بها شروط الخدمة. إذا لم تكن مستوفياً الحد الأدنى للعمر المطلوب، اطلب من ولي أمرك تولّي إنشاء الحساب والنشر والإشراف عليه.
+2. أنشئ تطبيقاً جديداً واختر مستودع `NightmareGTX/NightAI` والفرع `main`.
+3. راجع أو أدخل أوامر البناء والتشغيل المذكورة أعلاه ثم ابدأ النشر.
+4. بعد نجاح النشر، انسخ عنوان HTTPS الحقيقي الذي تمنحه Infrlo.
+
+الخطة المجانية المعلنة حالياً تسمح بتطبيق واحد، وذاكرة 512MB، ومعالج 0.1 vCPU، وتخزين 3GB، ونقل بيانات 5GB شهرياً، دون بطاقة بنكية. قد تتغير الحدود أو شروط الخدمة؛ راجع صفحة الخطط الرسمية قبل الاستخدام.
+
+## 3) إعداد متغيرات الخادم
+
+من إعدادات التطبيق في Infrlo افتح **Environment variables** وأضف:
 
 ```env
-AI_API_KEY=ضع_المفتاح_السري_في_إعدادات_الخادم_فقط
 AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
-AI_MODEL=gemini-helium
+AI_MODEL=اسم_نموذج_متاح_في_حسابك
+AI_API_KEY=ضع_المفتاح_السري_هنا
 FRONTEND_ORIGIN=https://nightmaregtx.github.io
 ```
 
-إذا كان رابط GitHub Pages يتضمن مسار مشروع مثل `/NightAI/`، فإن قيمة `FRONTEND_ORIGIN` تظل الأصل فقط: `https://nightmaregtx.github.io`.
+- لا تضع المفتاح الحقيقي في GitHub أو `public/config.js` أو المحادثات.
+- اجعل `AI_API_KEY` متغيراً سرياً (Secret).
+- اختر اسم النموذج من قائمة النماذج المتاحة حالياً لدى مزودك؛ لا تستخدم اسماً افتراضياً غير متحقق منه.
+- احفظ المتغيرات ثم أعد نشر التطبيق لتطبيقها.
 
-لا تضع `AI_API_KEY` في `public/config.js` أو أي ملف عام أو commit. لا تشارك المفتاح في المحادثات.
+## 4) ربط الواجهة بالخادم
+
+بعد نجاح النشر، حدّث `public/config.js` ليحتوي عنوان HTTPS الحقيقي فقط:
+
+```js
+window.NIGHTAI_API_BASE_URL = "https://YOUR-ACTUAL-APP.infrlo.com";
+```
+
+ثم ادفع التغيير إلى `main` وانتظر نجاح GitHub Actions.
+
+## 5) الفحص
+
+- `/` يعرض حالة عامة للخادم.
+- `/health` يعرض `{"ok":true}` عند عمل الخادم.
+- `/api/status` يوضح هل إعدادات النموذج موجودة.
+- جرّب إرسال رسالة فعلية بعد إضافة المفتاح واسم النموذج للتحقق من اتصال المزود.
+
+ملاحظة: `/api/status` لا يختبر صلاحية المفتاح؛ الاختبار الفعلي يكون بإرسال رسالة.
 
 ## Local development
 
-Requires Node.js 18 or newer.
+Requires Node.js 20 or newer.
 
 1. Run `npm install`.
-2. Copy `.env.example` to `.env` and fill the server-side values.
-3. Set `public/config.js` to `http://localhost:3000`.
+2. Copy `.env.example` to `.env` and fill server-side values.
+3. Set `public/config.js` to `http://localhost:5000`.
 4. Run `npm start`.
-5. Open `http://localhost:3000`.
+5. Open `http://localhost:5000`.
 
-## Important
+## Security and scope
 
 GitHub Pages hosts only the static frontend. The chat will not answer until a separate API server is deployed and configured with a valid provider key. User accounts, cloud-saved history, file/image analysis, browsing, voice, and other advanced services are not implemented in this starter.
 
