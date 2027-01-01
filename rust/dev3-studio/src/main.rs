@@ -143,7 +143,6 @@ mod app {
             );
             if hwnd == 0 as HWND { return; }
             ShowWindow(hwnd, SW_SHOW);
-            UpdateWindow(hwnd);
             let mut message = std::mem::zeroed();
             while GetMessageW(&mut message, 0 as HWND, 0, 0) > 0 {
                 TranslateMessage(&message);
