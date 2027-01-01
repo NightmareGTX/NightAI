@@ -1,0 +1,10 @@
+[package]
+name = "dev3-core"
+version = "0.1.0"
+edition = "2021"
+description = "Shared Rust foundation for the DEV 3.0 Arabic-English model project"
+license = "MIT"
+
+[lib]
+name = "dev3_core"
+path = "src/lib.rs"
