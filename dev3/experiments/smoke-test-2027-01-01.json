@@ -1,0 +1,41 @@
+{
+  "project": "DEV 3.0",
+  "experiment": "tiny bilingual training pipeline smoke test",
+  "date": "2027-01-01",
+  "status": "completed locally",
+  "architecture": "small decoder-only Transformer, 2 blocks, 64 hidden width, byte vocabulary",
+  "parameters": 120576,
+  "steps": 30,
+  "optimizer": "AdamW",
+  "training_data": "short original synthetic Arabic/English sentences repeated for pipeline validation only",
+  "initial_validation_loss": 43.9999,
+  "checkpoints": [
+    {
+      "step": 1,
+      "training_loss": 44.6112,
+      "validation_loss": 43.0049
+    },
+    {
+      "step": 5,
+      "training_loss": 38.2958,
+      "validation_loss": 37.7887
+    },
+    {
+      "step": 10,
+      "training_loss": 32.0735,
+      "validation_loss": 28.7633
+    },
+    {
+      "step": 20,
+      "training_loss": 18.1379,
+      "validation_loss": 15.8005
+    },
+    {
+      "step": 30,
+      "training_loss": 10.823,
+      "validation_loss": 10.0951
+    }
+  ],
+  "conclusion": "Loss decreased on this tiny synthetic corpus, confirming that a small training loop can update weights. This is not meaningful language-model training and does not produce a capable chatbot.",
+  "checkpoint_not_committed": true
+}
